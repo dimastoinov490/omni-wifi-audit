@@ -26,7 +26,7 @@ object RouterIdentificationEngine {
     private val BUILTIN_OUIS = mapOf(
         // TP-Link
         "000C42" to "TP-Link", "18E829" to "TP-Link", "50C7BF" to "TP-Link", "CC2DE0" to "TP-Link",
-        "60E327" to "TP-Link", "E848B8" to "TP-Link", "B43A28" to "TP-Link", "AC84C6" to "TP-Link",
+        "60E327" to "TP-Link", "E848B8" to "TP-Link", "B43A28" to "TP-Link", "3C84D7" to "TP-Link",
         "D807B6" to "TP-Link", "F4F26D" to "TP-Link", "54AF97" to "TP-Link", "003192" to "TP-Link",
         // Keenetic
         "28285D" to "Keenetic", "647002" to "Keenetic", "107B44" to "Keenetic", "EE43F6" to "Keenetic",
@@ -36,7 +36,7 @@ object RouterIdentificationEngine {
         "28107B" to "D-Link", "14D64D" to "D-Link", "C8D3A3" to "D-Link", "78321B" to "D-Link",
         // ASUS
         "B06EBF" to "ASUS", "9C934E" to "ASUS", "049226" to "ASUS", "F832E4" to "ASUS",
-        "2C4D54" to "ASUS", "40167E" to "ASUS", "704D7B" to "ASUS", "107B44" to "ASUS",
+        "2C4D54" to "ASUS", "40167E" to "ASUS", "704D7B" to "ASUS", "AC84C6" to "ASUS",
         // Huawei
         "E460E2" to "Huawei", "00E0FC" to "Huawei", "4869CC" to "Huawei", "88366C" to "Huawei",
         "00464B" to "Huawei", "200889" to "Huawei", "7054F5" to "Huawei", "CC3D82" to "Huawei",
@@ -47,8 +47,8 @@ object RouterIdentificationEngine {
         "BC3F8F" to "Xiaomi", "286C07" to "Xiaomi", "640980" to "Xiaomi", "7811DC" to "Xiaomi",
         "508F4C" to "Xiaomi", "8CBEBE" to "Xiaomi", "ACF1DF" to "Xiaomi",
         // MikroTik
-        "488F5A" to "MikroTik", "64D154" to "MikroTik", "B869F4" to "MikroTik", "CC2DE0" to "MikroTik",
-        "D4CA6D" to "MikroTik", "000C42" to "MikroTik", "E48D8C" to "MikroTik",
+        "488F5A" to "MikroTik", "64D154" to "MikroTik", "B869F4" to "MikroTik",
+        "D4CA6D" to "MikroTik", "E48D8C" to "MikroTik", "6C3B6B" to "MikroTik",
         // Tenda
         "C83A35" to "Tenda", "74DADA" to "Tenda", "502B73" to "Tenda", "0495E6" to "Tenda",
         "CC3429" to "Tenda", "E865D4" to "Tenda",

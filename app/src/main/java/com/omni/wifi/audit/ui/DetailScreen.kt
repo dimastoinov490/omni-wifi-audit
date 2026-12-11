@@ -68,6 +68,7 @@ fun DetailScreen(
     val wpsData = remember(context, accessPoint) {
         WpsInformationElementDataProvider.parseWps(context, accessPoint)
     }
+    val isWpsAvailable = accessPoint.isWpsSupported || wpsData.isSupported
 
     // Real Channel & Interference Analysis
     val channelAnalysis = remember(accessPoint, allAccessPoints) {
@@ -251,7 +252,7 @@ fun DetailScreen(
             InfoTableRow(label = "Канал", value = accessPoint.channel.toString())
             InfoTableRow(
                 label = "Ширина канала",
-                value = if (accessPoint.frequency > 5000) "80 МГц" else "20/40 МГц"
+                value = if (accessPoint.channelWidthMhz > 0) "${accessPoint.channelWidthMhz} МГц" else "Не определена"
             )
             InfoTableRow(label = "Шифрование", value = accessPoint.encryptionType)
         }
@@ -281,14 +282,14 @@ fun DetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = if (accessPoint.isWpsSupported) "✓" else "✕",
-                    color = if (accessPoint.isWpsSupported) NeonGreen else Color(0xFFFF8787),
+                    text = if (isWpsAvailable) "✓" else "✕",
+                    color = if (isWpsAvailable) NeonGreen else Color(0xFFFF8787),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Black
                 )
                 Text(
-                    text = if (accessPoint.isWpsSupported) "WPS: Доступен" else "WPS: Отключен / Не поддерживается",
-                    color = if (accessPoint.isWpsSupported) NeonGreen else Color(0xFFFF8787),
+                    text = if (isWpsAvailable) "WPS: Доступен" else "WPS: Отключен / Не поддерживается",
+                    color = if (isWpsAvailable) NeonGreen else Color(0xFFFF8787),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -301,7 +302,7 @@ fun DetailScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "Версия: ${wpsData.version}",
+                    text = "Версия: ${if (isWpsAvailable) wpsData.version else "Не определена"}",
                     color = Color(0xFFC6C4E2),
                     fontSize = 12.sp
                 )
@@ -311,7 +312,7 @@ fun DetailScreen(
                     fontSize = 12.sp
                 )
                 Text(
-                    text = "Конфигурационные методы: ${wpsData.configMethods.joinToString(", ").ifEmpty { "PBC, Display" }}",
+                    text = "Конфигурационные методы: ${wpsData.configMethods.joinToString(", ").ifEmpty { "Не определены" }}",
                     color = Color(0xFFC6C4E2),
                     fontSize = 12.sp
                 )

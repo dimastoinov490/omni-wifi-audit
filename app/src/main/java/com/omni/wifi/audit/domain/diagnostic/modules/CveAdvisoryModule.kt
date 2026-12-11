@@ -2,6 +2,7 @@ package com.omni.wifi.audit.domain.diagnostic.modules
 
 import android.content.Context
 import com.omni.wifi.audit.domain.diagnostic.*
+import com.omni.wifi.audit.domain.diagnostic.providers.WpsInformationElementDataProvider
 import com.omni.wifi.audit.domain.model.AccessPointInfo
 import com.omni.wifi.audit.domain.vulnerability.CveMatchingEngine
 
@@ -27,13 +28,28 @@ class CveAdvisoryModule : IDiagnosticModule {
         onEvent(DiagnosticEvent.Progress("Определение модели маршрутизатора", 1, 3))
         logs.add("[*] Запуск модуля проверки базы CVE...")
 
-        val vendor = target.vendor ?: "Неизвестный вендор"
-        logs.add("    • Целевой вендор: $vendor | SSID: ${target.ssid}")
+        val wpsData = WpsInformationElementDataProvider.parseWps(context, target)
+        val routerReport = DiagnosticResultRepository.getLatestReport(target.bssid, "router_id_module")
+        val vendorFromReport = routerReport?.dataItems?.firstOrNull { it.key == "Итоговый вендор" }?.value
+        val modelFromReport = routerReport?.dataItems
+            ?.firstOrNull { it.key == "Итоговая модель" || it.key == "Модель (WPS)" }
+            ?.value
+
+        val vendor = vendorFromReport
+            ?: wpsData.manufacturer
+            ?: target.vendor
+            ?: "Неизвестный вендор"
+        val model = modelFromReport ?: wpsData.modelName ?: wpsData.modelNumber ?: target.vendor?.split(" ")?.drop(1)?.joinToString(" ")?.ifBlank { null }
+
+        logs.add("    • Целевой вендор: $vendor | Модель: ${model ?: "не определена"} | SSID: ${target.ssid}")
         dataItems.add(DiagnosticDataItem("Целевой вендор", vendor, DataSourceOrigin.LOCAL_DATABASE))
+        if (model != null) {
+            dataItems.add(DiagnosticDataItem("Целевая модель", model, DataSourceOrigin.LOCAL_DATABASE))
+        }
 
         onEvent(DiagnosticEvent.Progress("Запрос локальной базы CVE", 2, 3))
         val engine = CveMatchingEngine(context)
-        val matchedCves = engine.matchCves(vendor, null)
+        val matchedCves = engine.matchCves(vendor, model)
 
         logs.add("    • Найдено зарегистрированных CVE: ${matchedCves.size}")
         dataItems.add(DiagnosticDataItem("Количество найденных CVE", matchedCves.size.toString(), DataSourceOrigin.LOCAL_DATABASE))

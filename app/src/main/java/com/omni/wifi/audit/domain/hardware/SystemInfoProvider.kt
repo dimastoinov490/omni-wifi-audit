@@ -24,16 +24,15 @@ object SystemInfoProvider {
         val bm = context.applicationContext.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
         val batteryPct = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
 
-        val androidVer = Build.VERSION.RELEASE ?: "13"
-        val model = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
-        val board = Build.BOARD ?: "whyred"
+        val androidVer = Build.VERSION.RELEASE?.ifBlank { null } ?: "Не определена"
+        val model = "${Build.MANUFACTURER} ${Build.MODEL}".trim().ifBlank { "Не определена" }
+        val board = Build.BOARD?.ifBlank { null } ?: "Не определена"
 
         // Check real Wi-Fi driver
         val driverInfo = try {
-            val inspectRes = WifiDriverInspector.inspect()
-            inspectRes.driver.driverName
+            WifiDriverInspector.inspect().driver.driverName.ifBlank { "Не определен" }
         } catch (_: Exception) {
-            "qcacld-3.0"
+            "Не определен"
         }
 
         // Check real root status
@@ -57,7 +56,7 @@ object SystemInfoProvider {
             androidVersion = androidVer,
             rootStatusText = rootText,
             isRootGranted = isRoot,
-            batteryPercent = if (batteryPct in 0..100) batteryPct else 100,
+            batteryPercent = if (batteryPct in 0..100) batteryPct else -1,
             deviceModel = model,
             boardPlatform = board
         )

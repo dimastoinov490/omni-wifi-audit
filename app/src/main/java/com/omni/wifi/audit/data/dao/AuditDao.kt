@@ -18,6 +18,9 @@ interface AuditDao {
     @Query("SELECT * FROM wps_algorithms")
     fun getAllWpsAlgorithms(): Flow<List<WpsAlgorithm>>
 
+    @Query("SELECT * FROM wps_algorithms")
+    suspend fun getAllWpsAlgorithmsOnce(): List<WpsAlgorithm>
+
     @Query("SELECT * FROM default_credentials WHERE vendor LIKE '%' || :query || '%' OR model LIKE '%' || :query || '%'")
     suspend fun findCredentials(query: String): List<DefaultCredential>
 

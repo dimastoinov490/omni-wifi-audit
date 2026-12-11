@@ -14,5 +14,6 @@ data class AccessPointInfo(
     val wpsDetails: String = "",
     val vendor: String? = null,
     val wpsAlgorithms: List<String> = emptyList(),
-    val potentialVulnerabilities: List<String> = emptyList()
+    val potentialVulnerabilities: List<String> = emptyList(),
+    val channelWidthMhz: Int = 0 // 0 = не определено
 )

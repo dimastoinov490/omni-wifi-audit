@@ -1,6 +1,8 @@
 package com.omni.wifi.audit.data
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import com.omni.wifi.audit.data.dao.AuditDao
 import com.omni.wifi.audit.data.entity.*
@@ -123,33 +125,46 @@ object DatabaseManager {
         } catch (_: Exception) {}
     }
 
-    suspend fun updateFromGithub(context: Context, dao: AuditDao, url: String = "https://raw.githubusercontent.com/omni-wifi/audit-db/main/db.json"): Result<Int> {
+    /**
+     * Downloads an OUI/CVE database from a remote URL and applies it to the local Room database.
+     * The default URL is the public Wireshark manufacturer (OUI) list; JSON exports with the
+     * "ouis", "credentials" and "cves" arrays are accepted too.
+     */
+    suspend fun updateFromGithub(
+        context: Context,
+        dao: AuditDao,
+        url: String = "https://raw.githubusercontent.com/wireshark/wireshark/master/manuf"
+    ): Result<Int> {
         return try {
-            try {
-                val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
-                val network = connectivityManager?.activeNetwork
-                val capabilities = connectivityManager?.getNetworkCapabilities(network)
-                val hasValidInternet = capabilities != null &&
-                    capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                    capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-            } catch (_: SecurityException) {
-            } catch (_: Exception) {}
+            if (!hasInternetConnection(context)) {
+                return Result.failure(IllegalStateException("Нет активного интернет-соединения"))
+            }
 
             val response: HttpResponse = client.get(url)
+            if (response.status.value !in 200..299) {
+                return Result.failure(IllegalStateException("Сервер вернул код ${response.status.value}"))
+            }
             val content = response.bodyAsText()
+            if (content.isBlank()) {
+                return Result.failure(IllegalStateException("Сервер вернул пустой ответ"))
+            }
             parseAndApply(context, dao, content)
         } catch (e: Exception) {
-            try {
-                val file = getDbFile(context, "omni_audit_db.json")
-                if (file.exists()) {
-                    val content = file.readText()
-                    parseAndApply(context, dao, content)
-                } else {
-                    Result.failure(e)
-                }
-            } catch (ex: Exception) {
-                Result.failure(ex)
-            }
+            Result.failure(e)
+        }
+    }
+
+    private fun hasInternetConnection(context: Context): Boolean {
+        return try {
+            val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                ?: return false
+            val capabilities = connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
+            capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true &&
+                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        } catch (_: SecurityException) {
+            false
+        } catch (_: Exception) {
+            false
         }
     }
 
@@ -166,7 +181,6 @@ object DatabaseManager {
     private suspend fun parseAndApply(context: Context, dao: AuditDao, content: String): Result<Int> {
         return try {
             val file = getDbFile(context, "omni_audit_db.json")
-            file.writeText(content)
 
             val rootObj = JSONObject(content)
             
@@ -248,17 +262,25 @@ object DatabaseManager {
                 dao.insertWpsAlgorithms(exportData.wpsAlgorithms)
                 count += exportData.wpsAlgorithms.size
             }
+            if (count == 0) {
+                return Result.failure(IllegalStateException("В файле не найдено записей базы данных"))
+            }
+            // Persist the validated snapshot only after a successful parse.
+            file.writeText(content)
             Result.success(count)
         } catch (e: Exception) {
             try {
                 val lines = content.lines()
                 val ouis = mutableListOf<VendorOUI>()
+                val ouiPattern = Regex("^[0-9A-Fa-f]{2}([:-][0-9A-Fa-f]{2}){2,4}$")
                 for (line in lines) {
-                    val parts = line.split(Regex("[,\\t\\s]+"))
+                    val trimmedLine = line.trim()
+                    if (trimmedLine.isEmpty() || trimmedLine.startsWith("#")) continue
+                    val parts = trimmedLine.split(Regex("[,\\t\\s]+"))
                     if (parts.size >= 2) {
                         val oui = parts[0].trim().uppercase()
                         val vendor = parts.drop(1).joinToString(" ").trim()
-                        if (oui.length >= 6 && vendor.isNotBlank()) {
+                        if (ouiPattern.matches(oui) && vendor.isNotBlank()) {
                             ouis.add(VendorOUI(oui, vendor))
                         }
                     }

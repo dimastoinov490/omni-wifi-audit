@@ -182,7 +182,7 @@ fun HomeScreen(
             StatCard(
                 icon = "▣",
                 title = "Батарея",
-                value = "${systemInfo.batteryPercent}%",
+                value = if (systemInfo.batteryPercent in 0..100) "${systemInfo.batteryPercent}%" else "Недоступно",
                 modifier = Modifier.weight(1f)
             )
         }

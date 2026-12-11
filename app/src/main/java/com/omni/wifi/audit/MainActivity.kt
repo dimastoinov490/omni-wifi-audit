@@ -21,7 +21,7 @@ import com.omni.wifi.audit.data.AuditDatabase
 import com.omni.wifi.audit.data.DatabaseCacheManager
 import com.omni.wifi.audit.data.DatabaseManager
 import com.omni.wifi.audit.data.DataInitializer
-import com.omni.wifi.audit.domain.VulnerabilityAnalyzer
+import com.omni.wifi.audit.domain.diagnostic.DiagnosticResultRepository
 import com.omni.wifi.audit.domain.model.AccessPointInfo
 import com.omni.wifi.audit.domain.scanner.ScanTriggerResult
 import com.omni.wifi.audit.domain.scanner.WifiScannerEngine
@@ -35,7 +35,6 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
 
     private lateinit var wifiManager: WifiManager
-    private val analyzer by lazy { VulnerabilityAnalyzer(this) }
 
     private var scanResultsState = mutableStateOf<List<AccessPointInfo>>(emptyList())
     private var isScanningState = mutableStateOf(false)
@@ -97,6 +96,8 @@ class MainActivity : ComponentActivity() {
             Toast.makeText(this, "Ошибка инициализации Wi-Fi сервиса", Toast.LENGTH_SHORT).show()
         }
 
+        DiagnosticResultRepository.initialize(applicationContext)
+
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val db = AuditDatabase.getDatabase(applicationContext)
@@ -116,7 +117,7 @@ class MainActivity : ComponentActivity() {
             }
             val intentFilter = IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(wifiScanReceiver, intentFilter, Context.RECEIVER_EXPORTED)
+                registerReceiver(wifiScanReceiver, intentFilter, Context.RECEIVER_NOT_EXPORTED)
             } else {
                 registerReceiver(wifiScanReceiver, intentFilter)
             }
@@ -190,7 +191,7 @@ class MainActivity : ComponentActivity() {
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@MainActivity, "Ошибка сети. Используется встрое��ный оффлайн-кэш баз данных.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "Ошибка сети. Используется встроенный оффлайн-кэш баз данных.", Toast.LENGTH_LONG).show()
                 }
             }
         }

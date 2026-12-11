@@ -80,6 +80,9 @@ class WpsInformationModule : IDiagnosticModule {
         analysis.confirmedIndicators.forEach { ind ->
             logs.add("    • $ind")
         }
+        analysis.unconfirmedIndicators.forEach { ind ->
+            logs.add("    • [не подтверждено] $ind")
+        }
         analysis.protocolQuirks.forEach { quirk ->
             logs.add("    [!] $quirk")
         }

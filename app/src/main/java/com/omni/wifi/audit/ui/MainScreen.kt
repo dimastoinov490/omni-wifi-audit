@@ -35,13 +35,13 @@ fun MainScreen(
     var systemInfo by remember {
         mutableStateOf(
             SystemOverview(
-                driverName = "qcacld-3.0",
-                androidVersion = Build.VERSION.RELEASE ?: "13",
+                driverName = "Определение...",
+                androidVersion = Build.VERSION.RELEASE?.ifBlank { null } ?: "Не определена",
                 rootStatusText = "Проверка...",
                 isRootGranted = false,
-                batteryPercent = 100,
-                deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}",
-                boardPlatform = Build.BOARD ?: "whyred"
+                batteryPercent = -1,
+                deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}".trim().ifBlank { "Не определена" },
+                boardPlatform = Build.BOARD?.ifBlank { null } ?: "Не определена"
             )
         )
     }
@@ -112,10 +112,22 @@ fun MainScreen(
                 NavigationTab.HISTORY -> {
                     HistoryScreen(
                         onSelectReport = { report ->
-                            val matched = scanResults.firstOrNull { it.bssid.equals(report.targetBssid, ignoreCase = true) }
-                            if (matched != null) {
-                                onAccessPointClick(matched)
+                            val scanned = scanResults.firstOrNull {
+                                it.bssid.equals(report.targetBssid, ignoreCase = true)
                             }
+                            // The saved network may no longer be in range: open it from the report data.
+                            val target = scanned ?: AccessPointInfo(
+                                ssid = report.targetSsid.ifBlank { report.targetBssid },
+                                bssid = report.targetBssid,
+                                signalLevel = -100,
+                                frequency = 0,
+                                channel = 0,
+                                band = "N/A",
+                                capabilities = "",
+                                wifiStandard = "Не определен",
+                                encryptionType = "Неизвестно"
+                            )
+                            onAccessPointClick(target)
                         }
                     )
                 }

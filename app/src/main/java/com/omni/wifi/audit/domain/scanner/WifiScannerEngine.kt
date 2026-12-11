@@ -152,7 +152,22 @@ class WifiScannerEngine(private val context: Context) {
             isWpsSupported = hasWps,
             wpsDetails = wpsDetails,
             vendor = router.model?.let { "${router.vendor} $it" } ?: router.vendor,
-            potentialVulnerabilities = findings
+            potentialVulnerabilities = findings,
+            channelWidthMhz = channelWidthMhz(scanResult)
         )
+    }
+
+    /** Real channel width reported by the scan result; 0 when Android does not report it. */
+    private fun channelWidthMhz(scanResult: ScanResult): Int = try {
+        when (scanResult.channelWidth) {
+            ScanResult.CHANNEL_WIDTH_20MHZ -> 20
+            ScanResult.CHANNEL_WIDTH_40MHZ -> 40
+            ScanResult.CHANNEL_WIDTH_80MHZ -> 80
+            ScanResult.CHANNEL_WIDTH_160MHZ -> 160
+            ScanResult.CHANNEL_WIDTH_320MHZ -> 320
+            else -> 0
+        }
+    } catch (_: RuntimeException) {
+        0
     }
 }
